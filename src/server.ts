@@ -30,8 +30,11 @@ io.on("connection", (socket) => {
       });
 
       const partner = findAvailableUser(connectedUsers, socket.id);
+
       console.log("Partner", partner);
-      if (partner) {
+      console.log(socket.id);
+      console.log(connectedUsers);
+      if (partner !== undefined) {
         const roomId = `room-${partner.socketId}-${socket.id}`;
         console.log("RoomId", roomId);
         socket.join(roomId);
@@ -57,6 +60,8 @@ io.on("connection", (socket) => {
             },
           ],
         });
+      } else {
+        console.log("Partner not found!");
       }
     }
   );
