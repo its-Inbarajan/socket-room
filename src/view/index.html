@@ -7,21 +7,81 @@
   </head>
 
   <body>
-    <p>Hi</p>
+    <h2 id="status">Not connected</h2>
+    <div>
+      <input id="name" placeholder="name" />
+      <input id="userId" placeholder="userId" />
+      <button id="joinBtn">Join</button>
+      <button id="nextBtn">Next</button>
+      <button id="leaveBtn">Leave</button>
+    </div>
   </body>
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
   <script>
     const socket = io();
 
-    socket.emit("join_room", { name: "inba", userId: "4234" });
+    let currentRoom = null;
 
-    socket.on("roomCreated", (data) => {
-      console.log("Room Details :", data);
+    document.getElementById("joinBtn").onclick = () => {
+      const name = document.getElementById("name").value || "Anon";
+      const userId =
+        document.getElementById("userId").value ||
+        String(Math.floor(Math.random() * 1e6));
+      socket.emit("join", { name, userId });
+      document.getElementById("status").innerText = "Joining...";
+    };
+
+    socket.on("join", (d) => {
+      document.getElementById("status").innerText = "Waiting for match...";
     });
 
-    socket.on("roomClosed", () => {
-      console.log("|Room Closed, you are available again.");
+    socket.on("matched", (payload) => {
+      currentRoom = payload.roomId;
+      document.getElementById("status").innerText =
+        "Matched with " +
+        payload.partner.name +
+        " (" +
+        payload.partner.userId +
+        ")";
+      console.log("matched payload", payload);
+      // Start WebRTC or text chat logic here. Use payload.partner.socketId for direct messages if needed.
     });
+
+    socket.on("partnerLeft", () => {
+      currentRoom = null;
+      document.getElementById("status").innerText =
+        "Partner left. Searching for new match...";
+    });
+
+    document.getElementById("leaveBtn").onclick = () => {
+      if (currentRoom) {
+        socket.emit("leave", currentRoom);
+        currentRoom = null;
+      }
+    };
+
+    document.getElementById("nextBtn").onclick = () => {
+      socket.emit("next");
+      currentRoom = null;
+      document.getElementById("status").innerText =
+        "Searching for new match...";
+    };
+
+    // For WebRTC signaling data forwarding
+    socket.on("signal", (msg) => {
+      console.log("signal from", msg.from, msg.type, msg.data);
+      // handle signaling (offer/answer/candidate) here and pass to RTCPeerConnection
+    });
+
+    // socket.emit("join_room", { name: "inba", userId: "4234" });
+
+    // socket.on("roomCreated", (data) => {
+    //   console.log("Room Details :", data);
+    // });
+
+    // socket.on("roomClosed", () => {
+    //   console.log("|Room Closed, you are available again.");
+    // });
 
     // Example leave room after 10s
     // setTimeout(() => {
